@@ -1404,12 +1404,11 @@ pub fn resolve_client_book_write_access(
             Some("manager") => {
                 removable.push(lid.clone());
             }
-            Some("contributor") => {
+            Some("contributor")
                 if *allow_upload != 0
-                    && (book_owner_id == principal.user_id || added_by == &principal.user_id)
-                {
-                    removable.push(lid.clone());
-                }
+                    && (book_owner_id == principal.user_id || added_by == &principal.user_id) =>
+            {
+                removable.push(lid.clone());
             }
             _ => {}
         }

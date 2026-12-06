@@ -1379,7 +1379,7 @@ pub async fn admin_list_books(
             Some(&manageable_set)
         };
         storage::attach_library_ids_for_books(&conn, &mut books_only, filter_ref)?;
-        for (row, book) in rows.iter_mut().zip(books_only.into_iter()) {
+        for (row, book) in rows.iter_mut().zip(books_only) {
             row.book.library_ids = book.library_ids;
         }
         Ok(rows)

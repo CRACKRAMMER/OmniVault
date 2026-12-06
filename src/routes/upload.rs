@@ -190,12 +190,14 @@ fn validate_file_magic(path: &Path, filename: &str) -> Result<(), AppError> {
                 // and decode cleanly as UTF-16 without embedded NUL code units.
                 let even_len = body.len() - (body.len() % 2);
                 let units: Vec<u16> = body[..even_len]
-                    .chunks_exact(2)
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
                     .map(|pair| {
                         if is_utf16_le {
-                            u16::from_le_bytes([pair[0], pair[1]])
+                            u16::from_le_bytes(*pair)
                         } else {
-                            u16::from_be_bytes([pair[0], pair[1]])
+                            u16::from_be_bytes(*pair)
                         }
                     })
                     .collect();
