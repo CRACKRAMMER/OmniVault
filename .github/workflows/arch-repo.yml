@@ -91,21 +91,7 @@ jobs:
           echo "pkgver=$PKGVER" >> "$GITHUB_OUTPUT"
           echo "pkgrel=$PKGREL_OUT" >> "$GITHUB_OUTPUT"
 
-      - name: Fetch existing multi-project gh-pages site for incremental merge
-        if: steps.target.outputs.use_external == 'true'
-        env:
-          ARCH_REPO_TOKEN: ${{ secrets.ARCH_REPO_TOKEN }}
-          TARGET_REPO: ${{ steps.target.outputs.target_repo }}
-        run: |
-          rm -rf arch-work/existing-site
-          if git clone --depth 1 --branch gh-pages "https://x-access-token:${ARCH_REPO_TOKEN}@github.com/${TARGET_REPO}.git" arch-work/existing-site 2>/dev/null; then
-            echo "==> Loaded existing gh-pages site from ${TARGET_REPO} for incremental merge"
-          else
-            echo "==> No existing gh-pages branch in ${TARGET_REPO} yet; initializing fresh Pacman site"
-            mkdir -p arch-work/existing-site
-          fi
-
-      - name: Build package and Pacman database inside archlinux:base-devel
+      - name: Build package inside archlinux:base-devel
         env:
           ARCH_GPG_PRIVATE_KEY: ${{ secrets.ARCH_GPG_PRIVATE_KEY }}
           ARCH_GPG_PASSPHRASE: ${{ secrets.ARCH_GPG_PASSPHRASE }}
@@ -113,19 +99,16 @@ jobs:
           SOURCE_COMMIT: ${{ github.sha }}
           REPO_NAME: ${{ steps.target.outputs.repo_name }}
           PAGES_URL: ${{ steps.target.outputs.pages_url }}
-          EXISTING_SITE_DIR: /work/existing-site
         run: |
           chmod +x packaging/arch/docker_build_arch.sh
           docker run --rm \
             -v "$PWD:/src:ro" \
             -v "$PWD/arch-work/staged:/work/staged:ro" \
-            -v "$PWD/arch-work/existing-site:/work/existing-site:ro" \
             -v "$PWD/arch-out:/out" \
             -e PKG_VERSION \
             -e SOURCE_COMMIT \
             -e REPO_NAME \
             -e PAGES_URL \
-            -e EXISTING_SITE_DIR \
             -e ARCH_GPG_PRIVATE_KEY \
             -e ARCH_GPG_PASSPHRASE \
             archlinux:base-devel \
@@ -156,39 +139,90 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: omnivault-arch-site-${{ github.sha }}-${{ github.run_attempt }}
-          path: arch-site
+          persist-credentials: false
 
       - uses: actions/download-artifact@v4
         with:
           name: omnivault-arch-x86_64-${{ github.sha }}-${{ github.run_attempt }}
           path: arch-packages
 
-      - name: Push compact orphan commit to CRACKRAMMER/arch-repo gh-pages
+      - name: Merge at publish time and CAS-push to CRACKRAMMER/arch-repo gh-pages
         if: needs.build-arch.outputs.use_external == 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish_pages != false)
         env:
           ARCH_REPO_TOKEN: ${{ secrets.ARCH_REPO_TOKEN }}
           TARGET_REPO: ${{ needs.build-arch.outputs.target_repo }}
           REPO_NAME: ${{ needs.build-arch.outputs.repo_name }}
+          PAGES_URL: ${{ needs.build-arch.outputs.pages_url }}
           PKGVER: ${{ needs.build-arch.outputs.pkgver }}
           PKGREL: ${{ needs.build-arch.outputs.pkgrel }}
+          SOURCE_COMMIT: ${{ github.sha }}
         run: |
-          cd arch-site
-          test -f .nojekyll
-          test -f index.html
-          test -f "arch/x86_64/${REPO_NAME}.db"
-          test ! -L "arch/x86_64/${REPO_NAME}.db"
-          test -f "arch/x86_64/${REPO_NAME}.files"
-          test ! -L "arch/x86_64/${REPO_NAME}.files"
-          git init -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "chore(arch): publish omnivault ${PKGVER}-${PKGREL} (${GITHUB_SHA::7})"
-          git remote add origin "https://x-access-token:${ARCH_REPO_TOKEN}@github.com/${TARGET_REPO}.git"
-          git push --force origin gh-pages:gh-pages
+          REMOTE_URL="https://x-access-token:${ARCH_REPO_TOKEN}@github.com/${TARGET_REPO}.git"
+          for attempt in 1 2 3 4; do
+            echo "==> Publish-time merge attempt ${attempt}/4"
+            rm -rf merge-existing merge-site
+            mkdir -p merge-existing merge-site
+            BASE_SHA=""
+            if git clone --depth 1 --branch gh-pages "$REMOTE_URL" merge-existing 2>/dev/null; then
+              BASE_SHA="$(git -C merge-existing rev-parse HEAD)"
+              echo "==> Loaded latest gh-pages (${BASE_SHA::7}) for atomic merge"
+            else
+              echo "==> No existing gh-pages branch yet; initializing fresh Pacman repo"
+            fi
+
+            docker run --rm \
+              -v "$PWD:/src:ro" \
+              -v "$PWD/arch-packages:/work/pkgs:ro" \
+              -v "$PWD/merge-existing:/work/existing:ro" \
+              -v "$PWD/merge-site:/work/site" \
+              -e REPO_NAME \
+              -e PAGES_URL \
+              -e PKGVER \
+              -e SOURCE_COMMIT \
+              archlinux:base-devel \
+              bash -euo pipefail -c '
+                pacman -Sy --noconfirm --needed python >/dev/null
+                python /src/packaging/arch/build_repo.py build-site \
+                  --pkg-dir /work/pkgs \
+                  --site-dir /work/site \
+                  --arch x86_64 \
+                  --repo-name "$REPO_NAME" \
+                  --pages-url "$PAGES_URL" \
+                  --version "$PKGVER" \
+                  --commit "$SOURCE_COMMIT" \
+                  --existing-site-dir /work/existing
+                chmod -R a+rX /work/site
+              '
+
+            test -f merge-site/.nojekyll
+            test -f merge-site/index.html
+            test -f "merge-site/arch/x86_64/${REPO_NAME}.db"
+            test ! -L "merge-site/arch/x86_64/${REPO_NAME}.db"
+            test -f "merge-site/arch/x86_64/${REPO_NAME}.files"
+            test ! -L "merge-site/arch/x86_64/${REPO_NAME}.files"
+
+            (
+              cd merge-site
+              git init -b gh-pages
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add -A
+              git commit -m "chore(arch): publish omnivault ${PKGVER}-${PKGREL} (${SOURCE_COMMIT::7})"
+              git remote add origin "$REMOTE_URL"
+              if [ -n "$BASE_SHA" ]; then
+                git push --force-with-lease="refs/heads/gh-pages:${BASE_SHA}" origin gh-pages:gh-pages
+              else
+                git push origin gh-pages:gh-pages
+              fi
+            ) && exit 0
+
+            echo "::warning::Concurrent gh-pages update detected (expected ${BASE_SHA:-<empty>}); retrying..."
+            sleep 4
+          done
+          echo "::error::Failed to CAS-push merged gh-pages after 4 attempts"
+          exit 1
 
       - name: Attach .pkg.tar.zst package to matching GitHub Release if present
         env:
