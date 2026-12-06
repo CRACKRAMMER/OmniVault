@@ -26,7 +26,7 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "target", "release", "omni-vault")
+BIN = os.environ.get("OMNI_VAULT_BINARY", os.path.join(ROOT, "target", "debug", "omni-vault"))
 ADMIN_DIR = os.path.join(ROOT, "admin-web", "dist")
 HMAC_SECRET = "test-citadel-hmac-secret-v14"
 INTERNAL_SECRET = "test-citadel-internal-secret-v14"
