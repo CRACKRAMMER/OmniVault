@@ -1,0 +1,80 @@
+name: OmniVault CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omnivault-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-and-admin:
+    name: Rust Lint, Unit Tests, Admin Console & Full E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin-web/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Rust Format & Clippy
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Rust Unit Tests & Debug Build
+        run: |
+          cargo test --locked
+          cargo build --locked
+
+      - name: Python OBLP v1, Multi-Library, Storage Pools & Security Suites
+        run: |
+          python3 tests/vault_integration.py
+          python3 tests/vault_regressions.py
+          python3 tests/vault_edges.py --skip-timeouts
+          python3 tests/vault_v14_multilib.py
+          python3 tests/vault_v15_storage_pools.py
+          python3 tests/vault_security_regressions.py
+
+      - name: Audit, Build & Verify Admin Console (/admin/, /library/, /vault/)
+        working-directory: admin-web
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+          npm run build
+          npm run build:library
+          npm run build:vault
+          node -e '
+            const fs = require("fs");
+            const a = fs.readFileSync("dist/index.html", "utf8");
+            const l = fs.readFileSync("dist-library/index.html", "utf8");
+            const v = fs.readFileSync("dist-vault/index.html", "utf8");
+            if (!a.includes("/admin/assets/") || !a.includes("/admin/favicon.svg") || a.includes("\"/assets/")) process.exit(1);
+            if (!l.includes("/library/assets/") || !l.includes("/library/favicon.svg") || l.includes("\"/assets/")) process.exit(1);
+            if (!v.includes("/vault/assets/") || !v.includes("/vault/favicon.svg") || v.includes("\"/assets/")) process.exit(1);
+          '
+
+      - name: Admin Console Playwright E2E (Solo & Citadel ForwardAuth)
+        run: |
+          mkdir -p /tmp/pw-runner
+          npm --prefix /tmp/pw-runner install --no-save playwright
+          /tmp/pw-runner/node_modules/.bin/playwright install --with-deps chromium
+          PLAYWRIGHT_MODULE_PATH=/tmp/pw-runner/node_modules/playwright/index.mjs node tests/admin_console_e2e.mjs

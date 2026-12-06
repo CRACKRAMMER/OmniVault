@@ -1,0 +1,3 @@
+d /var/lib/omnivault 0750 omnivault omnivault -
+d /var/lib/omnivault/books 0750 omnivault omnivault -
+d /etc/omnivault 0750 root omnivault -

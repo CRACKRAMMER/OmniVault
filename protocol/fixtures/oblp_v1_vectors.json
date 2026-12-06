@@ -1,0 +1,148 @@
+{
+  "discovery_solo": {
+    "protocol": "omnireader-library",
+    "protocol_version": 1,
+    "server": {
+      "name": "OmniVault",
+      "software": "omnivault",
+      "version": "2.0.0",
+      "admin_console_url": "/admin/"
+    },
+    "api_base": "/protocol/v1",
+    "limits": {
+      "max_upload_bytes": 104857600,
+      "supported_formats": ["txt", "md", "epub", "pdf"]
+    },
+    "capabilities": [
+      "catalog.read",
+      "catalog.write.private",
+      "catalog.write.public",
+      "sync.state"
+    ],
+    "auth": [
+      {
+        "type": "pairing_token",
+        "label": "Master Pairing Secret",
+        "pair_url": "/protocol/v1/auth/sessions"
+      }
+    ]
+  },
+  "discovery_citadel": {
+    "protocol": "omnireader-library",
+    "protocol_version": 1,
+    "server": {
+      "name": "Example Vault",
+      "software": "omnivault",
+      "version": "2.0.0",
+      "admin_console_url": "https://admin.example.com/library/"
+    },
+    "api_base": "/protocol/v1",
+    "limits": {
+      "max_upload_bytes": 104857600,
+      "supported_formats": ["txt", "md", "epub", "pdf"]
+    },
+    "capabilities": [
+      "catalog.read",
+      "catalog.write.private",
+      "catalog.write.public",
+      "sync.state"
+    ],
+    "auth": [
+      {
+        "type": "oauth2_pkce",
+        "label": "Citadel",
+        "authorize_url": "https://admin.example.com/oauth/authorize",
+        "token_url": "https://admin.example.com/oauth/token",
+        "logout_url": "https://admin.example.com/oauth/logout",
+        "client_id": "cit_app_omnivault",
+        "scopes": [
+          "profile",
+          "email",
+          "books:read",
+          "books:upload_private",
+          "books:write_public",
+          "sync:rw"
+        ],
+        "supports_signup": true,
+        "signup_hint_param": "screen_hint=signup"
+      },
+      {
+        "type": "bearer_token",
+        "label": "Personal Access Token (cit_pat_*)"
+      }
+    ]
+  },
+  "reading_locator_v1": {
+    "schema_version": 1,
+    "chapterIndex": 1,
+    "blockIndex": 4,
+    "charOffset": 12,
+    "charLength": 8,
+    "blockProgress": 0.25,
+    "percentage": 0.42,
+    "chapterTitle": "Chapter 2",
+    "snippet": "Warm paper study excerpt",
+    "cfi": "epubcfi(/6/4!/4/2/8/1:12)",
+    "pdfRects": [
+      { "x": 0.1, "y": 0.2, "w": 0.5, "h": 0.03 }
+    ]
+  },
+  "sync_lww_and_pagination_vector": {
+    "request": {
+      "device_id": "dev_test_1",
+      "device_name": "Test Laptop",
+      "since_seq": 0,
+      "limit": 2,
+      "changes": {
+        "collections": [],
+        "book_states": [],
+        "reading_progress": [
+          {
+            "book_key": "book:txt:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": {
+              "schema_version": 1,
+              "chapterIndex": 0,
+              "blockIndex": 1,
+              "charOffset": 0,
+              "blockProgress": 0.1,
+              "percentage": 0.1
+            },
+            "percentage": 0.1,
+            "device_id": "dev_test_1",
+            "device_name": "Test Laptop",
+            "updated_at": 1000
+          }
+        ],
+        "annotations": [],
+        "reading_sessions": [
+          {
+            "id": "sess_merge_1",
+            "book_key": "book:txt:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "date_key": "2026-11-22",
+            "duration_sec": 120,
+            "started_at": 1000,
+            "ended_at": 121000,
+            "device_id": "dev_test_1"
+          }
+        ],
+        "preferences": null
+      }
+    },
+    "expected_response_keys": [
+      "head_seq",
+      "has_more",
+      "catalog_version",
+      "public_catalog_seq",
+      "user_catalog_seq",
+      "server_time",
+      "deltas"
+    ]
+  },
+  "error_envelope_429": {
+    "error": {
+      "code": "rate_limited",
+      "message": "Too many authentication failures. Please retry later.",
+      "retry_after_sec": 60
+    }
+  }
+}

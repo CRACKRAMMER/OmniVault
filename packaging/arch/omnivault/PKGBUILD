@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: MIT
+pkgname=omnivault
+pkgver=1.5.0
+pkgrel=1
+pkgdesc='Self-hosted multi-library OBLP v1 book server with R2/S3 storage pools and Admin Console'
+arch=('x86_64' 'aarch64')
+url='https://github.com/CRACKRAMMER/OmniVault'
+license=('MIT')
+depends=(
+  'gcc-libs'
+  'glibc'
+)
+makedepends=(
+  'cargo'
+  'nodejs'
+  'npm'
+  'rust'
+)
+optdepends=(
+  'python: run /usr/share/omnivault/restore.py for offline Manifest v4 snapshot restore'
+)
+backup=('etc/omnivault/omnivault.env.example')
+conflicts=('omnivault-git' 'omnivault-bin')
+options=('!lto' '!debug')
+source=("OmniVault-${pkgver}.tar.gz::https://github.com/CRACKRAMMER/OmniVault/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$srcdir/OmniVault-${pkgver}"
+  (cd admin-web && npm ci)
+  local target
+  target="$(rustc -vV | sed -n 's/^host: //p')"
+  cargo fetch --locked --target "$target"
+}
+
+build() {
+  cd "$srcdir/OmniVault-${pkgver}"
+  export CARGO_TARGET_DIR="$srcdir/target"
+  (cd admin-web && npm run build && npm run build:library)
+  cargo build --release --locked --frozen
+}
+
+package() {
+  cd "$srcdir/OmniVault-${pkgver}"
+  if [ -f "$srcdir/target/release/omni-vault" ]; then
+    install -Dm755 "$srcdir/target/release/omni-vault" "$pkgdir/usr/bin/omni-vault"
+  else
+    install -Dm755 target/release/omni-vault "$pkgdir/usr/bin/omni-vault"
+  fi
+  install -dm755 "$pkgdir/usr/share/omnivault/admin" "$pkgdir/usr/share/omnivault/admin-library"
+  cp -a admin-web/dist/. "$pkgdir/usr/share/omnivault/admin/"
+  cp -a admin-web/dist-library/. "$pkgdir/usr/share/omnivault/admin-library/"
+  install -Dm755 tools/restore.py "$pkgdir/usr/share/omnivault/restore.py"
+
+  install -Dm644 packaging/arch/omnivault/omnivault.service \
+    "$pkgdir/usr/lib/systemd/system/omnivault.service"
+  install -Dm644 packaging/arch/omnivault/omnivault.sysusers \
+    "$pkgdir/usr/lib/sysusers.d/omnivault.conf"
+  install -Dm644 packaging/arch/omnivault/omnivault.tmpfiles \
+    "$pkgdir/usr/lib/tmpfiles.d/omnivault.conf"
+  install -Dm644 packaging/arch/omnivault/omnivault.env.example \
+    "$pkgdir/etc/omnivault/omnivault.env.example"
+
+  if [ -f LICENSE ]; then
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  fi
+  if [ -f README.md ]; then
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  fi
+}

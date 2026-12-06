@@ -1,0 +1,24 @@
+[Unit]
+Description=OmniVault OBLP v1 Book Library & Admin Console
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=omnivault
+Group=omnivault
+UMask=0027
+WorkingDirectory=/var/lib/omnivault
+EnvironmentFile=-/etc/omnivault/omnivault.env
+ExecStart=/usr/bin/omni-vault --host 127.0.0.1 --port 1430 --storage /var/lib/omnivault/books --admin-dir /usr/share/omnivault/admin
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/omnivault
+
+[Install]
+WantedBy=multi-user.target

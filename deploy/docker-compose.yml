@@ -1,0 +1,40 @@
+services:
+  omnivault:
+    image: ${OMNIVAULT_IMAGE:-omnivault:latest}
+    container_name: omnivault
+    restart: unless-stopped
+    ports:
+      # Bind to localhost by default; put a TLS reverse proxy (Nginx/Caddy/Cloudflare Tunnel) in front for remote access.
+      - "127.0.0.1:1430:1430"
+    volumes:
+      # Ensure the mounted host directory is writable by UID/GID 10001 (or run chown 10001:10001 ./books).
+      - ./books:/data/books
+    environment:
+      # Solo mode: prefer split tokens (`OMNI_ADMIN_TOKEN`, `OMNI_CATALOG_TOKEN`, `OMNI_SYNC_TOKEN`),
+      # or set legacy `OMNI_TOKEN` (omit when running exclusively in Citadel IdP mode).
+      OMNI_TOKEN: ${OMNI_TOKEN:?OMNI_TOKEN must be set to a long random secret}
+      # OMNI_ADMIN_TOKEN: ${OMNI_ADMIN_TOKEN:-}
+      # OMNI_CATALOG_TOKEN: ${OMNI_CATALOG_TOKEN:-}
+      # OMNI_SYNC_TOKEN: ${OMNI_SYNC_TOKEN:-}
+      OMNI_HOST: "0.0.0.0"
+      OMNI_PORT: "1430"
+      OMNI_STORAGE: "/data/books"
+      OMNI_ADMIN_DIR: "/app/admin"
+      # Optional: enable FTP URL proxy import (`true` or `false`)
+      OMNI_ENABLE_FTP: ${OMNI_ENABLE_FTP:-false}
+      # Optional: allow FTP imports from private LAN/NAS IPs (`true` or `false`, default `false` blocks SSRF)
+      OMNI_ALLOW_PRIVATE_FTP: ${OMNI_ALLOW_PRIVATE_FTP:-false}
+      # Optional: trust CF-Connecting-IP / X-Real-IP / X-Forwarded-For from a local reverse proxy
+      OMNI_TRUST_PROXY_HEADERS: ${OMNI_TRUST_PROXY_HEADERS:-false}
+      # Optional: maximum number of snapshots retained under .backups (0 disables auto-pruning)
+      OMNI_BACKUP_RETENTION: ${OMNI_BACKUP_RETENTION:-10}
+      # Optional: allowed Web & Tauri origins for OBLP v1 CORS
+      OMNI_ALLOWED_ORIGINS: ${OMNI_ALLOWED_ORIGINS:-http://localhost:1420,http://127.0.0.1:1420,tauri://localhost,http://tauri.localhost,https://tauri.localhost}
+      # Optional Citadel multi-user IdP mode (see deploy/nginx-citadel-omnivault.conf & deploy/omnivault.manifest.json):
+      # CITADEL_INTERNAL_URL: "http://127.0.0.1:8082"
+      # CITADEL_PUBLIC_URL: "https://admin.example.com"
+      # CITADEL_INTERNAL_SECRET: ""
+      # CITADEL_HEADER_HMAC_SECRET: ""
+      # CITADEL_ADMIN_PATH: "/library/"
+      # CITADEL_APP_PUBLIC_URL: "https://read.example.com"
+      # VAULT_PUBLIC_URL: "https://library.example.com"

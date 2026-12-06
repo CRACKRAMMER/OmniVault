@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "app_id": "omnivault",
+  "name": "OmniVault",
+  "description": "OBLP v1 Personal & Multi-User Book Library and Reading-State Sync Server",
+  "icon_url": "https://library.example.com/brand/icon.svg",
+  "public_url": "https://read.example.com",
+  "api_origin": "https://library.example.com",
+  "admin_path": "/library/",
+  "upstream_url": "http://127.0.0.1:8091",
+  "health_url": "http://127.0.0.1:8091/healthz",
+  "login_policy": "open",
+  "registration_policy": "disabled",
+  "legacy_token_passthrough": false,
+  "oauth_redirect_uris": [
+    "https://read.example.com/auth/callback",
+    "omnireader://auth/callback",
+    "http://127.0.0.1:14290/auth/callback"
+  ],
+  "defined_roles": [
+    {
+      "role": "viewer",
+      "label": "读者",
+      "permissions": [
+        "books:read",
+        "sync:rw"
+      ]
+    },
+    {
+      "role": "librarian",
+      "label": "馆员",
+      "permissions": [
+        "books:read",
+        "books:write_public",
+        "sync:rw",
+        "vault:scan"
+      ]
+    },
+    {
+      "role": "admin",
+      "label": "书库管理员",
+      "permissions": [
+        "admin:*",
+        "books:read",
+        "books:write_public",
+        "sync:rw",
+        "vault:scan",
+        "vault:backup",
+        "vault:trash"
+      ]
+    }
+  ],
+  "nginx_dropin": "/etc/nginx/citadel-apps.d/omnivault.conf"
+}

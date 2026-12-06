@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="ov-bg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#356656"/>
+      <stop offset="55%" stop-color="#295144"/>
+      <stop offset="100%" stop-color="#1c382f"/>
+    </radialGradient>
+    <linearGradient id="ov-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eab338"/>
+      <stop offset="52%" stop-color="#d99b1e"/>
+      <stop offset="100%" stop-color="#b57a12"/>
+    </linearGradient>
+    <linearGradient id="ov-ivory" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbf9f4"/>
+      <stop offset="100%" stop-color="#e8e0cf"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#ov-bg)"/>
+  <!-- Outer library vault arch (split at crown for keystone) -->
+  <path
+    d="M17 48V29C17 20.8 21.8 14.5 28.4 12.7L29.6 17.5C25.0 18.8 22 23.2 22 29V48Z"
+    fill="url(#ov-ivory)"
+  />
+  <path
+    d="M47 48V29C47 20.8 42.2 14.5 35.6 12.7L34.4 17.5C39.0 18.8 42 23.2 42 29V48Z"
+    fill="url(#ov-ivory)"
+  />
+  <!-- Plinth base -->
+  <rect x="14" y="47.5" width="36" height="5" rx="1.2" fill="url(#ov-ivory)"/>
+  <rect x="14" y="50.7" width="36" height="1.8" rx="0.9" fill="#d9cfbc"/>
+  <!-- Faceted amber-gold keystone -->
+  <polygon points="27.8,10.5 36.2,10.5 34.4,19.2 29.6,19.2" fill="url(#ov-gold)"/>
+  <polygon points="32,10.5 36.2,10.5 34.4,19.2 32,19.2" fill="#c38415" opacity="0.45"/>
+  <!-- Three upright book spines inside the vault -->
+  <g>
+    <!-- Left spine -->
+    <rect x="25.1" y="25.5" width="3.8" height="3.2" rx="0.6" fill="url(#ov-ivory)"/>
+    <rect x="25.1" y="29.9" width="3.8" height="16.1" rx="0.6" fill="url(#ov-ivory)"/>
+    <!-- Center spine with gold bands -->
+    <rect x="30.1" y="25.5" width="3.8" height="3.2" rx="0.6" fill="url(#ov-ivory)"/>
+    <rect x="30.1" y="29.9" width="3.8" height="16.1" rx="0.6" fill="url(#ov-ivory)"/>
+    <rect x="30.1" y="30.1" width="3.8" height="2.7" rx="0.3" fill="url(#ov-gold)"/>
+    <rect x="30.1" y="42.1" width="3.8" height="1.3" rx="0.2" fill="url(#ov-gold)"/>
+    <!-- Right spine -->
+    <rect x="35.1" y="25.5" width="3.8" height="3.2" rx="0.6" fill="url(#ov-ivory)"/>
+    <rect x="35.1" y="29.9" width="3.8" height="16.1" rx="0.6" fill="url(#ov-ivory)"/>
+  </g>
+</svg>

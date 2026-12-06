@@ -1,0 +1,29 @@
+[Unit]
+Description=OmniVault OBLP v1 Book Library & Admin Console
+After=network-online.target citadeld.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=omnivault
+Group=omnivault
+UMask=0027
+# Adjust SupplementaryGroups & EnvironmentFile paths to match your Citadel installation
+SupplementaryGroups=citadel
+WorkingDirectory=/opt/omnivault
+EnvironmentFile=-/etc/citadel/citadel-internal.env
+EnvironmentFile=/etc/omnivault/omnivault.env
+ExecStart=/opt/omnivault/bin/omni-vault
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+MemoryMax=192M
+CPUQuota=50%
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/omnivault/books
+
+[Install]
+WantedBy=multi-user.target

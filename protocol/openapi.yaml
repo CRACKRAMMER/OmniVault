@@ -1,0 +1,435 @@
+openapi: 3.1.0
+info:
+  title: Open Book Library & Sync Protocol (OBLP v1)
+  version: 1.0.0
+  description: >
+    Open HTTP/JSON protocol decoupling local-first e-book readers (OmniReader)
+    from online library and reading-state sync servers (OmniVault and compatible implementations).
+servers:
+  - url: https://vault.example.com
+    description: Example OBLP v1 server
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - bad_request
+                - unauthorized
+                - forbidden
+                - not_found
+                - conflict
+                - payload_too_large
+                - unsupported_media_type
+                - validation_failed
+                - rate_limited
+                - internal_error
+            message:
+              type: string
+            retry_after_sec:
+              type: integer
+    AuthMethod:
+      type: object
+      required: [type, label]
+      properties:
+        type:
+          type: string
+          enum: [none, basic, bearer_token, pairing_token, oauth2_pkce]
+        label:
+          type: string
+        pair_url:
+          type: string
+        authorize_url:
+          type: string
+        token_url:
+          type: string
+        logout_url:
+          type: string
+        client_id:
+          type: string
+        scopes:
+          type: array
+          items: { type: string }
+        supports_signup:
+          type: boolean
+        signup_hint_param:
+          type: string
+    DiscoveryDocument:
+      type: object
+      required: [protocol, protocol_version, server, api_base, limits, capabilities, auth]
+      properties:
+        protocol:
+          type: string
+          const: omnireader-library
+        protocol_version:
+          type: integer
+          const: 1
+        server:
+          type: object
+          required: [name, software, version]
+          properties:
+            name: { type: string }
+            software: { type: string }
+            version: { type: string }
+            admin_console_url: { type: [string, "null"] }
+        api_base:
+          type: string
+        limits:
+          type: object
+          required: [max_upload_bytes, supported_formats]
+          properties:
+            max_upload_bytes: { type: integer }
+            supported_formats:
+              type: array
+              items:
+                type: string
+                enum: [txt, md, epub, pdf]
+        capabilities:
+          type: array
+          items:
+            type: string
+            enum:
+              - catalog.read
+              - catalog.write.private
+              - catalog.write.public
+              - sync.state
+              - proxy.fetch
+        auth:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthMethod"
+    AuthMeResponse:
+      type: object
+      required: [user, role, permissions, granted_capabilities, auth_mode]
+      properties:
+        user:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string }
+            email: { type: string }
+            name: { type: string }
+            avatar_url: { type: string }
+        role: { type: string }
+        permissions:
+          type: array
+          items: { type: string }
+        granted_capabilities:
+          type: array
+          items: { type: string }
+        auth_mode:
+          type: string
+          enum: [none, basic, bearer_token, pairing_token, oauth2_pkce]
+        session_id:
+          type: [string, "null"]
+    PdfNormRect:
+      type: object
+      required: [x, y, w, h]
+      properties:
+        x: { type: number, minimum: 0, maximum: 1 }
+        y: { type: number, minimum: 0, maximum: 1 }
+        w: { type: number, minimum: 0, maximum: 1 }
+        h: { type: number, minimum: 0, maximum: 1 }
+    ReadingLocator:
+      type: object
+      required: [chapterIndex, blockIndex, charOffset, blockProgress, percentage]
+      properties:
+        schema_version: { type: integer, default: 1 }
+        chapterIndex: { type: integer, minimum: 0 }
+        blockIndex: { type: integer, minimum: 0 }
+        charOffset: { type: integer, minimum: 0 }
+        charLength: { type: integer, minimum: 0 }
+        blockProgress: { type: number, minimum: 0, maximum: 1 }
+        percentage: { type: number, minimum: 0, maximum: 1 }
+        chapterTitle: { type: string }
+        snippet: { type: string }
+        cfi: { type: string }
+        pdfRects:
+          type: array
+          items:
+            $ref: "#/components/schemas/PdfNormRect"
+    CatalogBook:
+      type: object
+      required:
+        - id
+        - book_key
+        - content_hash
+        - format
+        - filename
+        - title
+        - author
+        - description
+        - size
+        - has_cover
+        - cover_mime
+        - tags
+        - visibility
+        - owner_id
+        - can_edit
+        - can_delete
+        - uploaded_at
+        - updated_at
+      properties:
+        id: { type: string }
+        book_key: { type: string }
+        content_hash: { type: string }
+        format: { type: string, enum: [txt, md, epub, pdf] }
+        filename: { type: string }
+        title: { type: string }
+        author: { type: string }
+        description: { type: string }
+        page_count: { type: [integer, "null"] }
+        size: { type: integer }
+        has_cover: { type: boolean }
+        cover_mime: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        metadata_error: { type: string }
+        visibility: { type: string, enum: [public, private] }
+        owner_id: { type: string }
+        can_edit: { type: boolean }
+        can_delete: { type: boolean }
+        uploaded_at: { type: integer }
+        updated_at: { type: integer }
+    SyncChanges:
+      type: object
+      properties:
+        collections:
+          type: array
+          items: { type: object }
+        book_states:
+          type: array
+          items: { type: object }
+        reading_progress:
+          type: array
+          items: { type: object }
+        annotations:
+          type: array
+          items: { type: object }
+        reading_sessions:
+          type: array
+          items: { type: object }
+        preferences:
+          type: [object, "null"]
+    SyncRequest:
+      type: object
+      required: [device_id, device_name, since_seq]
+      properties:
+        device_id: { type: string }
+        device_name: { type: string }
+        since_seq: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 1, maximum: 2000, default: 500 }
+        changes:
+          $ref: "#/components/schemas/SyncChanges"
+    SyncResponse:
+      type: object
+      required:
+        - head_seq
+        - has_more
+        - catalog_version
+        - public_catalog_seq
+        - user_catalog_seq
+        - server_time
+        - deltas
+      properties:
+        head_seq: { type: integer }
+        has_more: { type: boolean }
+        catalog_version: { type: string }
+        public_catalog_seq: { type: integer }
+        user_catalog_seq: { type: integer }
+        server_time: { type: integer }
+        deltas:
+          $ref: "#/components/schemas/SyncChanges"
+paths:
+  /.well-known/omnireader:
+    get:
+      summary: Unauthenticated protocol discovery & capability negotiation
+      responses:
+        "200":
+          description: Discovery document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryDocument"
+  /protocol/v1/auth/me:
+    get:
+      summary: Authenticated principal & granted capabilities
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          description: Identity & granted capabilities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthMeResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /protocol/v1/auth/sessions:
+    post:
+      summary: Exchange master pairing secret for per-device session token (pairing_token mode)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "201":
+          description: Session minted
+  /protocol/v1/auth/sessions/current:
+    delete:
+      summary: Revoke caller's own pairing session token
+      security: [{ BearerAuth: [] }]
+      responses:
+        "204":
+          description: Session revoked
+  /protocol/v1/books:
+    get:
+      summary: List visible catalog books (public + caller private)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 50 }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: format
+          in: query
+          schema: { type: string }
+        - name: visibility
+          in: query
+          schema: { type: string, enum: [all, public, private], default: all }
+        - name: tag
+          in: query
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [updated, added, title, size], default: updated }
+      responses:
+        "200":
+          description: Paginated catalog list
+  /protocol/v1/books/upload:
+    post:
+      summary: Upload book file into private or public library
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          description: Idempotent duplicate upload returned existing entry
+        "201":
+          description: Book created
+  /protocol/v1/books/{id}:
+    get:
+      summary: Get single catalog book
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: CatalogBook
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogBook"
+    patch:
+      summary: Update book metadata or visibility
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated CatalogBook
+    delete:
+      summary: Delete visible logical book (owner or public-write permission)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Deleted
+  /protocol/v1/books/{id}/content:
+    get:
+      summary: Stream book file bytes (Range + ETag + nosniff)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Full book bytes
+        "206":
+          description: Partial byte range
+        "304":
+          description: Not modified
+  /protocol/v1/books/{id}/cover:
+    get:
+      summary: Fetch logical custom cover or extracted default cover
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Image bytes
+    put:
+      summary: Upload per-book custom cover override
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated cover metadata
+  /protocol/v1/sync:
+    post:
+      summary: Per-user monotonic cursor delta sync with pagination (has_more)
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncRequest"
+      responses:
+        "200":
+          description: Delta sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResponse"
+  /protocol/v1/fetch:
+    post:
+      summary: Optional SSRF-protected remote fetch proxy (when proxy.fetch capability is advertised)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          description: Raw fetched bytes

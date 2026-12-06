@@ -1,0 +1,27 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+    authors:
+      - dependabot
+  categories:
+    - title: "✨ 新特性 / New Features"
+      labels:
+        - feat
+        - feature
+        - enhancement
+    - title: "🛡️ 安全加固 / Security"
+      labels:
+        - security
+    - title: "🐛 问题修复 / Bug Fixes"
+      labels:
+        - fix
+        - bug
+    - title: "📚 文档与后台界面 / Docs & Admin UI"
+      labels:
+        - docs
+        - documentation
+        - ui
+    - title: "🔧 其他变更 / Other Changes"
+      labels:
+        - "*"

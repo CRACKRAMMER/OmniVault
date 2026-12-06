@@ -1,0 +1,33 @@
+[Unit]
+Description=OmniVault OBLP v1 Book Library & Sync Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=omnivault
+Group=omnivault
+UMask=0027
+WorkingDirectory=/opt/omnivault
+EnvironmentFile=/etc/omnivault.env
+# For Citadel integration, see deploy/omnivaultd.service and load your Citadel internal env file
+# with OMNI_HOST=127.0.0.1 OMNI_PORT=8091 OMNI_ADMIN_DIR=/opt/omnivault/admin-library
+ExecStart=/opt/omnivault/omni-vault --storage /var/lib/omnivault/books --admin-dir /opt/omnivault/admin
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/omnivault/books
+
+# /etc/omnivault.env (Solo mode - recommended split tokens):
+# OMNI_HOST=127.0.0.1
+# OMNI_PORT=1430
+# OMNI_ADMIN_TOKEN=your-long-random-admin-secret
+# OMNI_CATALOG_TOKEN=your-long-random-catalog-secret
+# OMNI_SYNC_TOKEN=your-long-random-sync-secret
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,26 @@
+{
+  "name": "omnivault-admin-web",
+  "private": true,
+  "version": "1.5.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174",
+    "build": "tsc --noEmit && vite build",
+    "build:library": "VITE_ADMIN_BASE=/library/ tsc --noEmit && VITE_ADMIN_BASE=/library/ vite build --outDir dist-library",
+    "build:vault": "VITE_ADMIN_BASE=/vault/ tsc --noEmit && VITE_ADMIN_BASE=/vault/ vite build --outDir dist-vault",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^1.88.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.4",
+    "typescript": "5.9.3",
+    "vite": "7.3.6"
+  }
+}

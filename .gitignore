@@ -1,0 +1,35 @@
+# Rust build artifacts
+/target/
+
+# Local release archives
+/releases/
+
+# Admin Console dependencies & build outputs
+admin-web/node_modules/
+admin-web/dist/
+admin-web/dist-library/
+admin-web/dist-vault/
+
+# Runtime storage & local books
+storage/
+
+# Secrets & local overrides
+.env
+.env.*
+*.env
+!.env.example
+*.local
+*.key
+*.pem
+
+# Logs & OS metadata
+logs/
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# Python caches
+**/__pycache__/
+*.pyc
